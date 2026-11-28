@@ -536,3 +536,34 @@ def test_tyre_degradation_missing_column_raises():
     laps = make_degradation_laps(("AAA", 1, "SOFT", LONG, 0.1)).drop(columns="life")
     with pytest.raises(KeyError):
         analysis.tyre_degradation(laps)
+
+
+def make_compound_table(soft, medium):
+    return pd.DataFrame(
+        {
+            "compound": ["SOFT"] * len(soft) + ["MEDIUM"] * len(medium),
+            "degradation_per_lap": soft + medium,
+        }
+    )
+
+
+def test_compare_compounds_separated_groups_have_a_small_p_value():
+    table = make_compound_table(
+        [0.20, 0.22, 0.24, 0.26, 0.28, 0.30], [0.01, 0.03, 0.05, 0.07, 0.09, 0.11]
+    )
+
+    assert analysis.compare_compounds(table, "SOFT", "MEDIUM") < 0.05
+
+
+def test_compare_compounds_equal_groups_have_a_large_p_value():
+    values = [0.05, 0.10, 0.15, 0.20]
+    table = make_compound_table(values, values)
+
+    assert analysis.compare_compounds(table, "SOFT", "MEDIUM") > 0.9
+
+
+def test_compare_compounds_unknown_compound_raises():
+    table = make_compound_table([0.1, 0.2], [0.05, 0.07])
+
+    with pytest.raises(ValueError, match="HARD"):
+        analysis.compare_compounds(table, "SOFT", "HARD")

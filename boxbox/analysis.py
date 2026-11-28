@@ -1,6 +1,7 @@
 """Answer the questions about the race: pace, tyre strategy, degradation."""
 
 import pandas as pd
+from scipy import stats
 
 # A driver needs at least this share of the clean laps of the driver who has
 # the most of them, to be compared fairly (a driver who retired early is out).
@@ -346,3 +347,42 @@ def race_results(laps):
 
     results["time"] = texts
     return results[["final_pos", "drv", "team", "laps", "time"]]
+
+
+def compare_compounds(degradation, first, second):
+    """
+    Return the p-value of a Mann-Whitney U test between two compounds.
+
+    The values compared are the ``degradation_per_lap`` of the stints, one
+    value per stint. The p-value is the probability of seeing a difference at
+    least as big as this one if the two compounds wore the same, just by
+    chance: a small value (below 0.05) means that chance is an unlikely
+    explanation.
+
+    Parameters
+    ----------
+    degradation : pandas.DataFrame
+        Table as returned by ``tyre_degradation``, with the columns
+        ``compound`` and ``degradation_per_lap``.
+    first, second : str
+        The two compounds to compare, for example ``"SOFT"`` and ``"MEDIUM"``.
+
+    Returns
+    -------
+    float
+        The p-value of the two-sided test.
+
+    Raises
+    ------
+    ValueError
+        If the table has no stint of one of the two compounds.
+    """
+    is_first = degradation["compound"] == first
+    is_second = degradation["compound"] == second
+    first_values = degradation.loc[is_first, "degradation_per_lap"].to_numpy()
+    second_values = degradation.loc[is_second, "degradation_per_lap"].to_numpy()
+
+    if len(first_values) == 0 or len(second_values) == 0:
+        raise ValueError(f"Need stints of both {first} and {second}.")
+
+    return float(stats.mannwhitneyu(first_values, second_values).pvalue)  # type: ignore
