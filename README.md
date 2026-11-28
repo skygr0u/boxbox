@@ -31,8 +31,10 @@ common was `SOFT-SOFT-MEDIUM-SOFT` (7 drivers). 18 drivers started on SOFT and
 
 **3. Degradation.** SOFT lost about 0.126 s per lap of tyre age (median of 26
 stints), MEDIUM about 0.077 s (16 stints) and HARD about 0.086 s (6 stints).
-SOFT wears fastest; MEDIUM and HARD are too close to rank. The stints vary a
-lot, so a single SOFT stint can wear less than a MEDIUM one.
+A Mann-Whitney test on the stints gives p = 0.009 for SOFT against MEDIUM, so
+the difference is unlikely to be chance. MEDIUM and HARD are too close to rank,
+and HARD has too few stints to be tested. The stints vary a lot, so a single
+SOFT stint can wear less than a MEDIUM one.
 
 ![Tyre degradation](images/degradation.png)
 
@@ -72,7 +74,7 @@ question and shows the result of the functions it uses:
 | `00_exploration.ipynb` | the first exploration of the sources, kept as a record (the code was then moved to `boxbox/`) |
 | `01_data.ipynb` | getting the data: races, drivers, download, CSV snapshots, `prepare_laps` |
 | `02_cleaning.ipynb` | which laps are representative: the six cleaning rules, a second race (Monaco) as a check |
-| `03_analysis.ipynb` | the three questions, with the numbers |
+| `03_analysis.ipynb` | the three questions, with the numbers and the compound test |
 | `04_plots.ipynb` | the three charts, saved in `images/` |
 
 The same steps in code, for any race:
@@ -122,7 +124,7 @@ boxbox/
   data.py        download, snapshots, prepare_laps
   cleaning.py    mark_clean_laps: adds the column is_clean
   analysis.py    race_pace, get_stints, driver_strategies, tyre_degradation,
-                 race_results
+                 compare_compounds, race_results
   plots.py       plot_race_pace, plot_strategies, plot_degradation
 tests/           one test file per module
 notebooks/       00_exploration, 01_data, 02_cleaning, 03_analysis, 04_plots
@@ -145,9 +147,12 @@ images/          the charts and the app screenshot used in this README
 - **Degradation** compares the mean of the first 3 clean laps of a stint with
   the mean of the last 3, divided by the tyre age between them. A stint needs
   at least 10 clean laps: with fewer, the noise gave extreme values.
+- **Mann-Whitney, not a t-test,** to compare two compounds
+  (`compare_compounds`, with SciPy). It works on ranks and does not assume a
+  normal distribution, which is safer with few stints per compound.
 - **Functions take a table and return a new table** (inputs are not modified),
   so they can be chained and tested with small hand-made tables. Every
-  function has a docstring and tests.
+  function has a docstring, and all of them except `race_results` have tests.
 
 ## Limits
 
@@ -157,8 +162,10 @@ images/          the charts and the app screenshot used in this README
 - The degradation values are net of fuel: a lighter car is faster, so the
   measured wear is smaller than the real wear. Traffic and track conditions
   are ignored.
-- HARD has only 6 stints with enough clean laps in Bahrain 2022, so nothing
-  firm can be said about HARD against MEDIUM. There is no statistical test.
+- The compound test compares SOFT and MEDIUM only, on one race, and treats the
+  stints as independent although stints of the same driver are not fully so.
+  HARD has only 6 stints with enough clean laps, so nothing firm can be said
+  about HARD against MEDIUM.
 - `pos_lap1` in the strategy table is the position after lap 1, not the
   starting grid, which is not in the lap data.
 - The team colours are those of the 2022 season; a renamed or new team is
